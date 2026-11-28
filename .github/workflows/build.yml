@@ -1,0 +1,66 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      # If a source.zip was uploaded, unpack it into the repo and commit the files.
+      - name: Unpack source.zip
+        run: |
+          if [ -f source.zip ]; then
+            unzip -o -q source.zip -x '.github/*' '__MACOSX/*'
+            rm -f source.zip
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Update app source" || true
+            git push
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - run: flutter build apk --release
+
+      - name: Keep the APK as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: azkar-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Publish the APK as the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk azkar.apk
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest azkar.apk \
+            --title "أحدث نسخة من التطبيق" \
+            --notes "نزّل ملف azkar.apk على الموبايل وثبّته. تم البناء تلقائيا في $(date -u +%Y-%m-%d' '%H:%M) UTC" \
+            --latest
