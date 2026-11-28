@@ -15,6 +15,14 @@ typedef PayloadHandler = void Function(String? payload);
 const _maxAlarms = 430;
 const prayerDaysAhead = 28;
 
+/// Android locks a notification channel's sound the first time the channel is
+/// created, so the adhan lives on its own channel id. A new id also means a
+/// phone that already has the app picks up the adhan without clearing its data.
+const prayerAdhanChannelId = 'prayer_adhan_v1';
+const prayerAdhanChannelName = 'مواقيت الصلاة (أذان)';
+final AndroidNotificationSound _adhanSound =
+    RawResourceAndroidNotificationSound('adhan'); // res/raw/adhan.mp3
+
 class Notifier {
   static final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
@@ -55,7 +63,7 @@ class Notifier {
 
   // ---- scheduling ----
   static NotificationDetails _details(String channel, String channelName, String body,
-      {bool loud = true}) {
+      {bool loud = true, AndroidNotificationSound? sound}) {
     return NotificationDetails(
       android: AndroidNotificationDetails(
         channel,
@@ -66,6 +74,7 @@ class Notifier {
         category: AndroidNotificationCategory.reminder,
         styleInformation: BigTextStyleInformation(body),
         visibility: NotificationVisibility.public,
+        sound: sound,
       ),
     );
   }
@@ -83,6 +92,7 @@ class Notifier {
     String payload, {
     int? fixedId,
     DateTimeComponents? match,
+    AndroidNotificationSound? sound,
   }) async {
     if (_count >= _maxAlarms) return false;
     final t = tz.TZDateTime.from(when, tz.local);
@@ -90,7 +100,7 @@ class Notifier {
     await _plugin.zonedSchedule(
       id: fixedId ?? _id++,
       scheduledDate: t,
-      notificationDetails: _details(channel, channelName, body),
+      notificationDetails: _details(channel, channelName, body, sound: sound),
       androidScheduleMode: _mode,
       title: title,
       body: body,
@@ -200,15 +210,18 @@ class Notifier {
       for (final e in p.all) {
         if (!s.prayerOn(e.key)) continue;
         final name = prayerNames[e.key]!;
+        // Sunrise is not a prayer, so it keeps the plain channel and sound.
+        final isSunrise = e.key == 'sunrise';
         final ok = await _schedule(
           e.value,
-          e.key == 'sunrise' ? 'الشروق' : 'حان الآن موعد صلاة $name',
-          e.key == 'sunrise'
+          isSunrise ? 'الشروق' : 'حان الآن موعد صلاة $name',
+          isSunrise
               ? 'وقت الشروق ${fmtDateTimeOfDay(e.value)}'
               : 'الصلاة في ${s.cityName}، ${fmtDateTimeOfDay(e.value)}',
-          'prayer',
-          'مواقيت الصلاة',
+          isSunrise ? 'prayer' : prayerAdhanChannelId,
+          isSunrise ? 'مواقيت الصلاة' : prayerAdhanChannelName,
           'home',
+          sound: isSunrise ? null : _adhanSound,
         );
         if (ok) lastDay = day;
       }
@@ -225,6 +238,20 @@ class Notifier {
         'لو وصلك التنبيه والشاشة مقفولة يبقى المنبه شغال تمام', 'test', 'تجربة', 'home',
         fixedId: 9);
     _count = saved;
+  }
+
+  /// Shows one notification right away on the prayer channel so the adhan
+  /// sound can be checked without waiting for a prayer time.
+  static Future<void> showAdhanNow() async {
+    await _plugin.show(
+      id: 7,
+      title: 'حان الآن موعد الصلاة',
+      body: 'دي تجربة صوت الأذان',
+      notificationDetails: _details(
+          prayerAdhanChannelId, prayerAdhanChannelName, 'دي تجربة صوت الأذان',
+          sound: _adhanSound),
+      payload: 'home',
+    );
   }
 
   static Future<void> showNow() async {

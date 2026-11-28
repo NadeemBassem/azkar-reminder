@@ -172,6 +172,12 @@ class _SettingsPageState extends State<SettingsPage> {
                     icon: const Icon(Icons.notifications_active),
                     label: const Text('إظهار تنبيه الآن'),
                   ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: Notifier.showAdhanNow,
+                    icon: const Icon(Icons.volume_up),
+                    label: const Text('تجربة صوت الأذان'),
+                  ),
                 ]),
               ),
             ]),
@@ -183,7 +189,9 @@ class _SettingsPageState extends State<SettingsPage> {
               child: Text(
                 'نصوص الأذكار من كتاب حصن المسلم للشيخ سعيد بن علي بن وهف القحطاني.\n'
                 '${until == null ? '' : 'مواقيت الصلاة مجدولة حتى $until (افتح التطبيق مرة كل أسبوعين عشان تتجدد).\n'}'
-                'النسخة ١٫٠',
+                'صوت الأذان: تسجيل للمؤذن عاقب عزيز من ويكيميديا كومنز، '
+                'رخصة CC BY-SA 4.0 (مقطوع ومعدّل).\n'
+                'النسخة ١٫١',
                 style: TextStyle(fontSize: 14, height: 1.7, color: Colors.grey.shade800),
               ),
             ),
