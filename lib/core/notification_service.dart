@@ -1,0 +1,239 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+import 'azkar_repo.dart';
+import 'hijri_service.dart';
+import 'prayer_service.dart';
+import 'settings.dart';
+import 'util.dart';
+
+typedef PayloadHandler = void Function(String? payload);
+
+/// Android keeps at most about 500 pending alarms per app, so we stay below it.
+const _maxAlarms = 430;
+const prayerDaysAhead = 28;
+
+class Notifier {
+  static final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  static bool _ready = false;
+
+  static AndroidFlutterLocalNotificationsPlugin? get _android =>
+      _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+
+  static Future<void> init(PayloadHandler onTap) async {
+    tzdata.initializeTimeZones();
+    try {
+      final info = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(info.identifier));
+    } catch (_) {
+      tz.setLocalLocation(tz.getLocation('Africa/Cairo'));
+    }
+    await _plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      ),
+      onDidReceiveNotificationResponse: (r) => onTap(r.payload),
+    );
+    _ready = true;
+  }
+
+  static Future<String?> launchPayload() async {
+    final d = await _plugin.getNotificationAppLaunchDetails();
+    if (d != null && d.didNotificationLaunchApp) return d.notificationResponse?.payload;
+    return null;
+  }
+
+  // ---- permissions ----
+  static Future<bool> notificationsAllowed() async =>
+      (await _android?.areNotificationsEnabled()) ?? true;
+  static Future<bool> exactAllowed() async =>
+      (await _android?.canScheduleExactNotifications()) ?? true;
+  static Future<void> requestNotifications() async => _android?.requestNotificationsPermission();
+  static Future<void> requestExact() async => _android?.requestExactAlarmsPermission();
+
+  // ---- scheduling ----
+  static NotificationDetails _details(String channel, String channelName, String body,
+      {bool loud = true}) {
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        channel,
+        channelName,
+        channelDescription: channelName,
+        importance: loud ? Importance.max : Importance.high,
+        priority: Priority.high,
+        category: AndroidNotificationCategory.reminder,
+        styleInformation: BigTextStyleInformation(body),
+        visibility: NotificationVisibility.public,
+      ),
+    );
+  }
+
+  static int _id = 100;
+  static int _count = 0;
+  static AndroidScheduleMode _mode = AndroidScheduleMode.exactAllowWhileIdle;
+
+  static Future<bool> _schedule(
+    DateTime when,
+    String title,
+    String body,
+    String channel,
+    String channelName,
+    String payload, {
+    int? fixedId,
+    DateTimeComponents? match,
+  }) async {
+    if (_count >= _maxAlarms) return false;
+    final t = tz.TZDateTime.from(when, tz.local);
+    if (match == null && !t.isAfter(tz.TZDateTime.now(tz.local))) return false;
+    await _plugin.zonedSchedule(
+      id: fixedId ?? _id++,
+      scheduledDate: t,
+      notificationDetails: _details(channel, channelName, body),
+      androidScheduleMode: _mode,
+      title: title,
+      body: body,
+      payload: payload,
+      matchDateTimeComponents: match,
+    );
+    _count++;
+    return true;
+  }
+
+  static DateTime _nextAt(int minutes, {DateTime? from}) {
+    final now = from ?? DateTime.now();
+    var d = DateTime(now.year, now.month, now.day, minutes ~/ 60, minutes % 60);
+    if (!d.isAfter(now)) d = DateTime(now.year, now.month, now.day + 1, minutes ~/ 60, minutes % 60);
+    return d;
+  }
+
+  /// Clears everything and schedules again from the current settings.
+  static Future<void> rescheduleAll(Settings s) async {
+    if (!_ready) return;
+    await _plugin.cancelAll();
+    _id = 100;
+    _count = 0;
+    _mode = (await exactAllowed())
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
+
+    // 1) Morning and evening azkar: repeat every day at the chosen time.
+    if (s.morningOn) {
+      await _schedule(_nextAt(s.morningMin), 'أذكار الصباح', 'حان وقت أذكار الصباح، اضغط للقراءة',
+          'azkar', 'أذكار الصباح والمساء', 'cat:$morningCategory',
+          fixedId: 10, match: DateTimeComponents.time);
+    }
+    if (s.eveningOn) {
+      await _schedule(_nextAt(s.eveningMin), 'أذكار المساء', 'حان وقت أذكار المساء، اضغط للقراءة',
+          'azkar', 'أذكار الصباح والمساء', 'cat:$eveningCategory',
+          fixedId: 11, match: DateTimeComponents.time);
+    }
+
+    // 2) Custom reminders.
+    final today = dayOnly(DateTime.now());
+    for (final r in s.reminders.where((r) => r.enabled)) {
+      final body = r.body.isEmpty ? 'تذكير' : r.body;
+      const ch = 'custom';
+      const chName = 'تذكيراتي';
+      switch (r.type) {
+        case ReminderType.daily:
+          await _schedule(_nextAt(r.minutes), r.title, body, ch, chName, 'reminder:${r.id}',
+              match: DateTimeComponents.time);
+          break;
+        case ReminderType.weekly:
+          for (final wd in r.weekdays) {
+            var d = _nextAt(r.minutes);
+            for (var i = 0; i < 8 && d.weekday != wd; i++) {
+              d = DateTime(d.year, d.month, d.day + 1, r.minutes ~/ 60, r.minutes % 60);
+            }
+            await _schedule(d, r.title, body, ch, chName, 'reminder:${r.id}',
+                match: DateTimeComponents.dayOfWeekAndTime);
+          }
+          break;
+        case ReminderType.monthly:
+          for (var i = 0; i < 62; i++) {
+            final g = addDays(today, i);
+            if (r.monthDays.contains(g.day)) {
+              await _schedule(DateTime(g.year, g.month, g.day, r.minutes ~/ 60, r.minutes % 60),
+                  r.title, body, ch, chName, 'reminder:${r.id}');
+            }
+          }
+          break;
+        case ReminderType.hijri:
+          for (var i = 0; i < 95; i++) {
+            final g = addDays(today, i);
+            if (r.monthDays.contains(hijriFor(g, s.hijriOffset).day)) {
+              await _schedule(DateTime(g.year, g.month, g.day, r.minutes ~/ 60, r.minutes % 60),
+                  r.title, body, ch, chName, 'reminder:${r.id}');
+            }
+          }
+          break;
+      }
+    }
+
+    // 3) Islamic occasions, a few days before.
+    if (s.occasionsOn) {
+      final before = s.occasionDaysBefore;
+      final hits = upcomingOccasions(today, 400, s.hijriOffset, whiteDays: s.whiteDaysOn);
+      var n = 0;
+      for (final h in hits) {
+        final alertDay = addDays(h.date, -before);
+        final when = DateTime(alertDay.year, alertDay.month, alertDay.day,
+            s.occasionMin ~/ 60, s.occasionMin % 60);
+        final String when2 = before == 0
+            ? 'اليوم'
+            : before == 1
+                ? 'غدا'
+                : 'بعد ${ar(before)} أيام';
+        final ok = await _schedule(when, 'مناسبة قادمة', '$when2: ${h.title}', 'occasions',
+            'المناسبات الإسلامية', 'home');
+        if (ok && ++n >= 40) break;
+      }
+    }
+
+    // 4) Prayer times for the next days (they change a little every day).
+    var lastDay = today;
+    for (var i = 0; i < prayerDaysAhead; i++) {
+      final day = addDays(today, i);
+      final p = prayersFor(day, s.lat, s.lon);
+      for (final e in p.all) {
+        if (!s.prayerOn(e.key)) continue;
+        final name = prayerNames[e.key]!;
+        final ok = await _schedule(
+          e.value,
+          e.key == 'sunrise' ? 'الشروق' : 'حان الآن موعد صلاة $name',
+          e.key == 'sunrise'
+              ? 'وقت الشروق ${fmtDateTimeOfDay(e.value)}'
+              : 'الصلاة في ${s.cityName}، ${fmtDateTimeOfDay(e.value)}',
+          'prayer',
+          'مواقيت الصلاة',
+          'home',
+        );
+        if (ok) lastDay = day;
+      }
+    }
+    await s.setScheduledUntil('${lastDay.year}-${lastDay.month}-${lastDay.day}');
+    if (kDebugMode) debugPrint('Scheduled $_count alarms');
+  }
+
+  /// A test notification in about one minute. Lock the screen and wait.
+  static Future<void> scheduleTest() async {
+    final saved = _count;
+    _count = 0;
+    await _schedule(DateTime.now().add(const Duration(seconds: 60)), 'تنبيه تجريبي',
+        'لو وصلك التنبيه والشاشة مقفولة يبقى المنبه شغال تمام', 'test', 'تجربة', 'home',
+        fixedId: 9);
+    _count = saved;
+  }
+
+  static Future<void> showNow() async {
+    await _plugin.show(
+      id: 8,
+      title: 'تنبيه تجريبي',
+      body: 'التنبيهات شغالة',
+      notificationDetails: _details('test', 'تجربة', 'التنبيهات شغالة'),
+      payload: 'home',
+    );
+  }
+}
