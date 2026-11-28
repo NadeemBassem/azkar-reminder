@@ -15,10 +15,10 @@ typedef PayloadHandler = void Function(String? payload);
 const _maxAlarms = 430;
 const prayerDaysAhead = 28;
 
-/// Android locks a notification channel's sound the first time the channel is
-/// created, so the adhan lives on its own channel id. A new id also means a
-/// phone that already has the app picks up the adhan without clearing its data.
-const prayerAdhanChannelId = 'prayer_adhan_v1';
+/// Android locks a notification channel's sound and audio usage the first time
+/// the channel is created, so the adhan lives on its own versioned channel id.
+/// Existing installs get the alarm audio usage through this new channel.
+const prayerAdhanChannelId = 'prayer_adhan_v2';
 const prayerAdhanChannelName = 'مواقيت الصلاة (أذان)';
 final AndroidNotificationSound _adhanSound =
     RawResourceAndroidNotificationSound('adhan'); // res/raw/adhan.mp3
@@ -71,7 +71,12 @@ class Notifier {
         channelDescription: channelName,
         importance: loud ? Importance.max : Importance.high,
         priority: Priority.high,
-        category: AndroidNotificationCategory.reminder,
+        category: channel == prayerAdhanChannelId
+            ? AndroidNotificationCategory.alarm
+            : AndroidNotificationCategory.reminder,
+        audioAttributesUsage: channel == prayerAdhanChannelId
+            ? AudioAttributesUsage.alarm
+            : AudioAttributesUsage.notification,
         styleInformation: BigTextStyleInformation(body),
         visibility: NotificationVisibility.public,
         sound: sound,
