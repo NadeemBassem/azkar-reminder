@@ -21,18 +21,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # If a source.zip was uploaded, unpack it into the repo and commit the files.
-      - name: Unpack source.zip
+      # If a source zip was uploaded, unpack it into the repo and commit the
+      # files. The web uploader sometimes prefixes the name (3-source.zip), so
+      # any *source.zip counts.
+      - name: Unpack source zip
         run: |
-          if [ -f source.zip ]; then
-            unzip -o -q source.zip -x '.github/*' '__MACOSX/*'
-            rm -f source.zip
+          for z in *.zip; do
+            case "$z" in
+              *source.zip) ;;
+              *) continue ;;
+            esac
+            echo "Unpacking $z"
+            unzip -o -q "$z" -x '.github/*' '__MACOSX/*'
+            rm -f "$z"
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add -A
             git commit -m "Update app source" || true
             git push
-          fi
+          done
 
       # The release key lives in repository secrets, never in the repo. Same key
       # on every run, so each new APK installs over the previous one.
