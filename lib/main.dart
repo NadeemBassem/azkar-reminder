@@ -83,7 +83,7 @@ class _AzkarAppState extends State<AzkarApp> with WidgetsBindingObserver {
       builder: (context, _) => MaterialApp(
         navigatorKey: navKey,
         debugShowCheckedModeBanner: false,
-        title: 'أذكاري',
+        title: 'هالتي',
         theme: buildTheme(),
         locale: const Locale('ar', 'EG'),
         supportedLocales: const [Locale('ar', 'EG'), Locale('ar')],
