@@ -158,10 +158,29 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: Column(children: [
                   OutlinedButton.icon(
                     onPressed: () async {
-                      await Notifier.scheduleTest();
+                      final result = await Notifier.scheduleTest();
                       if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                          content: Text('هيجيلك تنبيه بعد دقيقة. اقفل الشاشة واستنى.')));
+                      switch (result) {
+                        case TestResult.scheduledExact:
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                              content: Text('هيجيلك تنبيه بعد دقيقة. اقفل الشاشة واستنى.')));
+                        case TestResult.scheduledInexact:
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                              duration: Duration(seconds: 8),
+                              content: Text(
+                                  'التنبيه اتسجل، بس إذن "المنبهات الدقيقة" مقفول، فممكن يتأخر دقائق لما الشاشة تكون مقفولة. دوس "السماح" فوق عشان ييجي في ميعاده بالظبط.')));
+                        case TestResult.notificationsBlocked:
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                              duration: const Duration(seconds: 8),
+                              content: const Text(
+                                  'إذن الإشعارات مقفول من النظام، فمفيش أي تنبيه هيظهر خالص. افتح إعدادات التطبيق واسمح بالإشعارات.'),
+                              action: SnackBarAction(
+                                  label: 'فتح الإعدادات', onPressed: openAppSettings)));
+                        case TestResult.failed:
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                              content: Text(
+                                  'التنبيه مااتسجلش. جرّب "إظهار تنبيه الآن" وتأكد من الأذونات فوق.')));
+                      }
                     },
                     icon: const Icon(Icons.timer),
                     label: const Text('تنبيه تجريبي بعد دقيقة'),
@@ -189,9 +208,8 @@ class _SettingsPageState extends State<SettingsPage> {
               child: Text(
                 'نصوص الأذكار من كتاب حصن المسلم للشيخ سعيد بن علي بن وهف القحطاني.\n'
                 '${until == null ? '' : 'مواقيت الصلاة مجدولة حتى $until (افتح التطبيق مرة كل أسبوعين عشان تتجدد).\n'}'
-                'صوت الأذان: تسجيل للمؤذن عاقب عزيز من ويكيميديا كومنز، '
-                'رخصة CC BY-SA 4.0 (مقطوع ومعدّل).\n'
-                'النسخة ١٫١',
+                'صوت الأذان: تسجيل أذان كامل (حوالي ٤ دقائق) مضاف باختيار صاحب التطبيق.\n'
+                'النسخة ١٫٢',
                 style: TextStyle(fontSize: 14, height: 1.7, color: Colors.grey.shade800),
               ),
             ),
@@ -222,6 +240,15 @@ class _SettingsPageState extends State<SettingsPage> {
                   onPressed: () async {
                     await request();
                     await Future.delayed(const Duration(milliseconds: 800));
+                    var ok = await check();
+                    if (!ok && mounted) {
+                      // The system prompt can be permanently dismissed; the
+                      // only way left is the app's system settings page.
+                      await openAppSettings();
+                      await Future.delayed(const Duration(seconds: 1));
+                      ok = await check();
+                    }
+                    if (ok) await Notifier.rescheduleAll(settings);
                     if (mounted) setState(() {});
                   },
                   child: const Text('السماح')),

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -18,8 +19,12 @@ const prayerDaysAhead = 28;
 /// Android locks a notification channel's sound and audio usage the first time
 /// the channel is created, so the adhan lives on its own versioned channel id.
 /// Existing installs get the alarm audio usage through this new channel.
-const prayerAdhanChannelId = 'prayer_adhan_v2';
+const prayerAdhanChannelId = 'prayer_adhan_v3';
 const prayerAdhanChannelName = 'مواقيت الصلاة (أذان)';
+/// What happened when the one-minute test was requested, so the UI can be
+/// honest instead of promising a notification that can never appear.
+enum TestResult { scheduledExact, scheduledInexact, notificationsBlocked, failed }
+
 final AndroidNotificationSound _adhanSound =
     RawResourceAndroidNotificationSound('adhan'); // res/raw/adhan.mp3
 
@@ -98,20 +103,45 @@ class Notifier {
     int? fixedId,
     DateTimeComponents? match,
     AndroidNotificationSound? sound,
+    AndroidScheduleMode? modeOverride,
   }) async {
     if (_count >= _maxAlarms) return false;
     final t = tz.TZDateTime.from(when, tz.local);
     if (match == null && !t.isAfter(tz.TZDateTime.now(tz.local))) return false;
-    await _plugin.zonedSchedule(
-      id: fixedId ?? _id++,
-      scheduledDate: t,
-      notificationDetails: _details(channel, channelName, body, sound: sound),
-      androidScheduleMode: _mode,
-      title: title,
-      body: body,
-      payload: payload,
-      matchDateTimeComponents: match,
-    );
+    final notifId = fixedId ?? _id++;
+    final details = _details(channel, channelName, body, sound: sound);
+    try {
+      await _plugin.zonedSchedule(
+        id: notifId,
+        scheduledDate: t,
+        notificationDetails: details,
+        androidScheduleMode: modeOverride ?? _mode,
+        title: title,
+        body: body,
+        payload: payload,
+        matchDateTimeComponents: match,
+      );
+    } on PlatformException {
+      // Android throws exact_alarms_not_permitted instead of scheduling when
+      // the exact-alarm grant is missing or was revoked. Retry inexact so the
+      // reminder still fires instead of vanishing silently.
+      try {
+        await _plugin.zonedSchedule(
+          id: notifId,
+          scheduledDate: t,
+          notificationDetails: details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          title: title,
+          body: body,
+          payload: payload,
+          matchDateTimeComponents: match,
+        );
+      } catch (_) {
+        return false;
+      }
+    } catch (_) {
+      return false;
+    }
     _count++;
     return true;
   }
@@ -236,13 +266,29 @@ class Notifier {
   }
 
   /// A test notification in about one minute. Lock the screen and wait.
-  static Future<void> scheduleTest() async {
+  static Future<TestResult> scheduleTest() async {
+    if (!await notificationsAllowed()) {
+      await requestNotifications();
+      if (!await notificationsAllowed()) return TestResult.notificationsBlocked;
+    }
+    final exact = await exactAllowed();
     final saved = _count;
     _count = 0;
-    await _schedule(DateTime.now().add(const Duration(seconds: 60)), 'تنبيه تجريبي',
-        'لو وصلك التنبيه والشاشة مقفولة يبقى المنبه شغال تمام', 'test', 'تجربة', 'home',
-        fixedId: 9);
+    final ok = await _schedule(
+      DateTime.now().add(const Duration(seconds: 60)),
+      'تنبيه تجريبي',
+      'لو وصلك التنبيه والشاشة مقفولة يبقى المنبه شغال تمام',
+      'test',
+      'تجربة',
+      'home',
+      fixedId: 9,
+      modeOverride: exact
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle,
+    );
     _count = saved;
+    if (!ok) return TestResult.failed;
+    return exact ? TestResult.scheduledExact : TestResult.scheduledInexact;
   }
 
   /// Shows one notification right away on the prayer channel so the adhan
