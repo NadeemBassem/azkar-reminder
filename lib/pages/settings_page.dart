@@ -186,7 +186,7 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
                           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                               duration: Duration(seconds: 6),
                               content: Text(
-                                  'بعد دقيقة هيشتغل المنبه زي الصلاة بالظبط: صوت الأذان وشاشة فيها زرار إيقاف. اقفل الشاشة واستنى.')));
+                                  'بعد دقيقة هيشتغل منبه بنغمة التذكير وشاشة فيها زرار إيقاف. اقفل الشاشة واستنى.')));
                         case TestResult.scheduledInexact:
                           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                               duration: Duration(seconds: 8),
@@ -226,6 +226,18 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
                     icon: const Icon(Icons.volume_up),
                     label: const Text('تجربة الأذان دلوقتي'),
                   ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      await Notifier.showChimeNow();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                          duration: Duration(seconds: 6),
+                          content: Text('نغمة التذكير بترن دلوقتي. دوس إيقاف في الشاشة اللي فتحت.')));
+                    },
+                    icon: const Icon(Icons.notifications_active_outlined),
+                    label: const Text('تجربة نغمة التذكير دلوقتي'),
+                  ),
                 ]),
               ),
             ]),
@@ -238,8 +250,9 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
                 'نصوص الأذكار من كتاب حصن المسلم للشيخ سعيد بن علي بن وهف القحطاني.\n'
                 '${until == null ? '' : 'مواقيت الصلاة مجدولة حتى $until (افتح التطبيق مرة كل أسبوعين عشان تتجدد).\n'}'
                 'صوت الأذان: تسجيل أذان كامل (حوالي ٣ دقايق و٤٠ ثانية) مضاف باختيار صاحب التطبيق.\n'
-                'مواقيت الصلاة بتشتغل كمنبه حقيقي: الأذان بيرن على قناة المنبه (بيشتغل حتى لو الموبايل صامت) وشاشة فيها زرار إيقاف وغفوة، والرنين بيقف لوحده بعد ١٠ دقايق.\n'
-                'النسخة ١٫٤',
+                'الصلاة بترن بالأذان، وباقي التذكيرات (أذكار الصباح والمساء، تذكيراتك، المناسبات، الشروق) بترن بنغمة تذكير قصيرة.\n'
+                'كلهم بيشتغلوا كمنبه حقيقي: شاشة فيها زرار إيقاف وغفوة، والصوت على قناة المنبه (بيشتغل حتى لو الموبايل صامت)، والرنين بيقف لوحده بعد ١٠ دقايق.\n'
+                'النسخة ١٫٥',
                 style: TextStyle(fontSize: 14, height: 1.7, color: Colors.grey.shade800),
               ),
             ),

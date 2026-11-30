@@ -12,19 +12,28 @@ class AlarmReceiver : BroadcastReceiver() {
         const val EXTRA_ID = "id"
         const val EXTRA_TITLE = "title"
         const val EXTRA_BODY = "body"
+        const val EXTRA_SOUND = "sound"
+        const val EXTRA_KIND = "kind"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getIntExtra(EXTRA_ID, 0)
         val title = intent.getStringExtra(EXTRA_TITLE) ?: "حان الآن موعد الصلاة"
         val body = intent.getStringExtra(EXTRA_BODY) ?: ""
-        AlarmScheduler.remove(context, id)
+        val sound = intent.getStringExtra(EXTRA_SOUND) ?: AlarmScheduler.SOUND_ADHAN
+        val kind = intent.getStringExtra(EXTRA_KIND) ?: AlarmScheduler.KIND_PRAYER
+
+        // A daily or weekly reminder arms its next occurrence before ringing, so
+        // it keeps coming even if the app is never opened again.
+        AlarmScheduler.rearmAfterFire(context, id)
 
         val svc = Intent(context, AlarmService::class.java).apply {
             action = AlarmService.ACTION_START
             putExtra(EXTRA_ID, id)
             putExtra(EXTRA_TITLE, title)
             putExtra(EXTRA_BODY, body)
+            putExtra(EXTRA_SOUND, sound)
+            putExtra(EXTRA_KIND, kind)
         }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -44,6 +53,8 @@ class AlarmReceiver : BroadcastReceiver() {
                 putExtra(EXTRA_ID, id)
                 putExtra(EXTRA_TITLE, title)
                 putExtra(EXTRA_BODY, body)
+                putExtra(EXTRA_SOUND, sound)
+                putExtra(EXTRA_KIND, kind)
             }
             context.startActivity(act)
         } catch (ignored: Exception) {

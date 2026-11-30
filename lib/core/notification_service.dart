@@ -1,27 +1,24 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'alarm_service.dart';
-import 'azkar_repo.dart';
 import 'hijri_service.dart';
 import 'prayer_service.dart';
 import 'settings.dart';
 import 'util.dart';
 
+/// Everything that reminds the user goes through the phone's alarm clock now:
+/// a ringing screen with إيقاف and غفوة, sound on the alarm stream.
+///
+/// A prayer rings with the adhan. Everything else (morning and evening azkar,
+/// the user's own reminders, Islamic occasions, sunrise) rings with a short
+/// chime instead, so the adhan stays for prayer only.
+
 typedef PayloadHandler = void Function(String? payload);
 
-/// Android keeps at most about 500 pending alarms per app, so we stay below it.
-const _maxAlarms = 430;
 const prayerDaysAhead = 28;
 
-/// Android locks a notification channel's sound and audio usage the first time
-/// the channel is created, so the adhan lives on its own versioned channel id.
-/// Existing installs get the alarm audio usage through this new channel.
-const prayerAdhanChannelId = 'prayer_adhan_v3';
-const prayerAdhanChannelName = 'مواقيت الصلاة (أذان)';
 /// What happened when the one-minute test was requested, so the UI can be
 /// honest instead of promising a notification that can never appear.
 enum TestResult { scheduledExact, scheduledInexact, notificationsBlocked, failed }
@@ -29,6 +26,10 @@ enum TestResult { scheduledExact, scheduledInexact, notificationsBlocked, failed
 class Notifier {
   static final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
+
+  /// Ids for the alarm-clock alarms this pass creates. Prayers and the two
+  /// azkar alarms use fixed ids; everything else takes the next number.
+  static int _nativeId = 500;
 
   static AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
@@ -65,85 +66,6 @@ class Notifier {
   static Future<void> requestExact() async => _android?.requestExactAlarmsPermission();
 
   // ---- scheduling ----
-  static NotificationDetails _details(String channel, String channelName, String body,
-      {bool loud = true, AndroidNotificationSound? sound}) {
-    return NotificationDetails(
-      android: AndroidNotificationDetails(
-        channel,
-        channelName,
-        channelDescription: channelName,
-        importance: loud ? Importance.max : Importance.high,
-        priority: Priority.high,
-        category: channel == prayerAdhanChannelId
-            ? AndroidNotificationCategory.alarm
-            : AndroidNotificationCategory.reminder,
-        audioAttributesUsage: channel == prayerAdhanChannelId
-            ? AudioAttributesUsage.alarm
-            : AudioAttributesUsage.notification,
-        styleInformation: BigTextStyleInformation(body),
-        visibility: NotificationVisibility.public,
-        sound: sound,
-      ),
-    );
-  }
-
-  static int _id = 100;
-  static int _count = 0;
-  static AndroidScheduleMode _mode = AndroidScheduleMode.exactAllowWhileIdle;
-
-  static Future<bool> _schedule(
-    DateTime when,
-    String title,
-    String body,
-    String channel,
-    String channelName,
-    String payload, {
-    int? fixedId,
-    DateTimeComponents? match,
-    AndroidNotificationSound? sound,
-    AndroidScheduleMode? modeOverride,
-  }) async {
-    if (_count >= _maxAlarms) return false;
-    final t = tz.TZDateTime.from(when, tz.local);
-    if (match == null && !t.isAfter(tz.TZDateTime.now(tz.local))) return false;
-    final notifId = fixedId ?? _id++;
-    final details = _details(channel, channelName, body, sound: sound);
-    try {
-      await _plugin.zonedSchedule(
-        id: notifId,
-        scheduledDate: t,
-        notificationDetails: details,
-        androidScheduleMode: modeOverride ?? _mode,
-        title: title,
-        body: body,
-        payload: payload,
-        matchDateTimeComponents: match,
-      );
-    } on PlatformException {
-      // Android throws exact_alarms_not_permitted instead of scheduling when
-      // the exact-alarm grant is missing or was revoked. Retry inexact so the
-      // reminder still fires instead of vanishing silently.
-      try {
-        await _plugin.zonedSchedule(
-          id: notifId,
-          scheduledDate: t,
-          notificationDetails: details,
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          title: title,
-          body: body,
-          payload: payload,
-          matchDateTimeComponents: match,
-        );
-      } catch (_) {
-        return false;
-      }
-    } catch (_) {
-      return false;
-    }
-    _count++;
-    return true;
-  }
-
   static DateTime _nextAt(int minutes, {DateTime? from}) {
     final now = from ?? DateTime.now();
     var d = DateTime(now.year, now.month, now.day, minutes ~/ 60, minutes % 60);
@@ -151,39 +73,53 @@ class Notifier {
     return d;
   }
 
+  /// One alarm on the phone's alarm clock. Prayers pass the adhan; everything
+  /// else keeps the chime.
+  static Future<bool> _alarm(
+    int id,
+    DateTime when,
+    String title,
+    String body, {
+    String sound = alarmSoundChime,
+    String repeat = alarmRepeatNone,
+  }) async {
+    if (when.difference(DateTime.now()).inSeconds < -90) return false;
+    return AlarmService.schedule(
+      id: id,
+      when: when,
+      title: title,
+      body: body,
+      sound: sound,
+      kind: sound == alarmSoundAdhan ? alarmKindPrayer : alarmKindReminder,
+      repeat: repeat,
+    );
+  }
+
   /// Clears everything and schedules again from the current settings.
   static Future<void> rescheduleAll(Settings s) async {
     if (!_ready) return;
     await _plugin.cancelAll();
     await AlarmService.cancelAll();
-    _id = 100;
-    _count = 0;
-    _mode = (await exactAllowed())
-        ? AndroidScheduleMode.exactAllowWhileIdle
-        : AndroidScheduleMode.inexactAllowWhileIdle;
+    _nativeId = 500;
 
-    // 1) Morning and evening azkar: repeat every day at the chosen time.
+    // 1) Morning and evening azkar: a daily alarm with the chime.
     if (s.morningOn) {
-      await _schedule(_nextAt(s.morningMin), 'أذكار الصباح', 'حان وقت أذكار الصباح، اضغط للقراءة',
-          'azkar', 'أذكار الصباح والمساء', 'cat:$morningCategory',
-          fixedId: 10, match: DateTimeComponents.time);
+      await _alarm(10, _nextAt(s.morningMin), 'أذكار الصباح', 'حان وقت أذكار الصباح',
+          repeat: alarmRepeatDaily);
     }
     if (s.eveningOn) {
-      await _schedule(_nextAt(s.eveningMin), 'أذكار المساء', 'حان وقت أذكار المساء، اضغط للقراءة',
-          'azkar', 'أذكار الصباح والمساء', 'cat:$eveningCategory',
-          fixedId: 11, match: DateTimeComponents.time);
+      await _alarm(11, _nextAt(s.eveningMin), 'أذكار المساء', 'حان وقت أذكار المساء',
+          repeat: alarmRepeatDaily);
     }
 
-    // 2) Custom reminders.
+    // 2) The user's own reminders, also alarm-clock alarms with the chime.
     final today = dayOnly(DateTime.now());
     for (final r in s.reminders.where((r) => r.enabled)) {
       final body = r.body.isEmpty ? 'تذكير' : r.body;
-      const ch = 'custom';
-      const chName = 'تذكيراتي';
       switch (r.type) {
         case ReminderType.daily:
-          await _schedule(_nextAt(r.minutes), r.title, body, ch, chName, 'reminder:${r.id}',
-              match: DateTimeComponents.time);
+          await _alarm(_nativeId++, _nextAt(r.minutes), r.title, body,
+              repeat: alarmRepeatDaily);
           break;
         case ReminderType.weekly:
           for (final wd in r.weekdays) {
@@ -191,16 +127,15 @@ class Notifier {
             for (var i = 0; i < 8 && d.weekday != wd; i++) {
               d = DateTime(d.year, d.month, d.day + 1, r.minutes ~/ 60, r.minutes % 60);
             }
-            await _schedule(d, r.title, body, ch, chName, 'reminder:${r.id}',
-                match: DateTimeComponents.dayOfWeekAndTime);
+            await _alarm(_nativeId++, d, r.title, body, repeat: alarmRepeatWeekly);
           }
           break;
         case ReminderType.monthly:
           for (var i = 0; i < 62; i++) {
             final g = addDays(today, i);
             if (r.monthDays.contains(g.day)) {
-              await _schedule(DateTime(g.year, g.month, g.day, r.minutes ~/ 60, r.minutes % 60),
-                  r.title, body, ch, chName, 'reminder:${r.id}');
+              await _alarm(_nativeId++,
+                  DateTime(g.year, g.month, g.day, r.minutes ~/ 60, r.minutes % 60), r.title, body);
             }
           }
           break;
@@ -208,8 +143,8 @@ class Notifier {
           for (var i = 0; i < 95; i++) {
             final g = addDays(today, i);
             if (r.monthDays.contains(hijriFor(g, s.hijriOffset).day)) {
-              await _schedule(DateTime(g.year, g.month, g.day, r.minutes ~/ 60, r.minutes % 60),
-                  r.title, body, ch, chName, 'reminder:${r.id}');
+              await _alarm(_nativeId++,
+                  DateTime(g.year, g.month, g.day, r.minutes ~/ 60, r.minutes % 60), r.title, body);
             }
           }
           break;
@@ -230,16 +165,14 @@ class Notifier {
             : before == 1
                 ? 'غدا'
                 : 'بعد ${ar(before)} أيام';
-        final ok = await _schedule(when, 'مناسبة قادمة', '$when2: ${h.title}', 'occasions',
-            'المناسبات الإسلامية', 'home');
+        final ok = await _alarm(_nativeId++, when, 'مناسبة قادمة', '$when2: ${h.title}');
         if (ok && ++n >= 40) break;
       }
     }
 
     // 4) Prayer times for the next days (they change a little every day).
-    //    A prayer is a real alarm: it rings on the alarm stream with a
-    //    full-screen إيقاف screen. Sunrise is not a prayer, so it stays a
-    //    plain notification.
+    //    A prayer rings with the adhan; sunrise is not a prayer, so it rings
+    //    with the chime like any other reminder.
     var lastDay = today;
     for (var i = 0; i < prayerDaysAhead; i++) {
       final day = addDays(today, i);
@@ -249,33 +182,26 @@ class Notifier {
         final e = all[k];
         if (!s.prayerOn(e.key)) continue;
         final name = prayerNames[e.key]!;
-        if (e.key != 'sunrise') {
-          final ok = await _scheduleAlarm(
+        final bool ok;
+        if (e.key == 'sunrise') {
+          ok = await _alarm(_nativeId++, e.value, 'الشروق',
+              'وقت الشروق ${fmtDateTimeOfDay(e.value)}');
+        } else {
+          ok = await _alarm(
             100000 + i * 10 + k,
             e.value,
             'حان الآن موعد صلاة $name',
             'الصلاة في ${s.cityName}، ${fmtDateTimeOfDay(e.value)}',
+            sound: alarmSoundAdhan,
           );
-          if (ok) lastDay = day;
-          continue;
         }
-        final ok = await _schedule(
-          e.value,
-          'الشروق',
-          'وقت الشروق ${fmtDateTimeOfDay(e.value)}',
-          'prayer',
-          'مواقيت الصلاة',
-          'home',
-        );
         if (ok) lastDay = day;
       }
     }
     await s.setScheduledUntil('${lastDay.year}-${lastDay.month}-${lastDay.day}');
-    if (kDebugMode) debugPrint('Scheduled $_count alarms');
   }
 
-  /// A real test alarm in about one minute: same ringing screen and adhan as a
-  /// prayer alarm, so what he tests is exactly what will happen at prayer time.
+  /// A real test alarm in about one minute, with the reminder chime.
   static Future<TestResult> scheduleTest() async {
     if (!await notificationsAllowed()) {
       await requestNotifications();
@@ -284,8 +210,10 @@ class Notifier {
     final ok = await AlarmService.schedule(
       id: 9,
       when: DateTime.now().add(const Duration(seconds: 60)),
-      title: 'تنبيه تجريبي',
+      title: 'منبه تجريبي',
       body: 'لو المنبه رن بشاشة إيقاف يبقى شغال تمام',
+      sound: alarmSoundChime,
+      kind: alarmKindReminder,
     );
     return ok ? TestResult.scheduledExact : TestResult.failed;
   }
@@ -295,14 +223,19 @@ class Notifier {
     await AlarmService.ringNow(
       title: 'حان الآن موعد الصلاة',
       body: 'دي تجربة صوت الأذان',
+      sound: alarmSoundAdhan,
+      kind: alarmKindPrayer,
     );
   }
 
-  /// One prayer alarm on the phone's alarm clock.
-  static Future<bool> _scheduleAlarm(
-      int id, DateTime when, String title, String body) async {
-    if (when.difference(DateTime.now()).inSeconds < -90) return false;
-    return AlarmService.schedule(id: id, when: when, title: title, body: body);
+  /// Rings the reminder chime right now, the same way a reminder does.
+  static Future<void> showChimeNow() async {
+    await AlarmService.ringNow(
+      title: 'تذكير تجريبي',
+      body: 'دي نغمة التذكيرات',
+      sound: alarmSoundChime,
+      kind: alarmKindReminder,
+    );
   }
 
   static Future<void> showNow() async {
@@ -310,7 +243,18 @@ class Notifier {
       id: 8,
       title: 'تنبيه تجريبي',
       body: 'التنبيهات شغالة',
-      notificationDetails: _details('test', 'تجربة', 'التنبيهات شغالة'),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'test',
+          'تجربة',
+          channelDescription: 'تجربة',
+          importance: Importance.high,
+          priority: Priority.high,
+          category: AndroidNotificationCategory.reminder,
+          styleInformation: const BigTextStyleInformation('التنبيهات شغالة'),
+          visibility: NotificationVisibility.public,
+        ),
+      ),
       payload: 'home',
     );
   }

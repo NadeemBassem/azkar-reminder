@@ -60,9 +60,16 @@ class AlarmActivity : Activity() {
             ""
         }
 
+        val kind = intent.getStringExtra(AlarmService.EXTRA_KIND) ?: AlarmScheduler.KIND_PRAYER
+        val isPrayer = kind == AlarmScheduler.KIND_PRAYER
         findViewById<TextView>(R.id.alarm_title).text = title
         findViewById<TextView>(R.id.alarm_body).text = body
         findViewById<TextView>(R.id.alarm_time).text = time
+        findViewById<TextView>(R.id.alarm_kind).text =
+            if (isPrayer) "مواقيت الصلاة" else "تذكير"
+        findViewById<TextView>(R.id.alarm_hint).text =
+            if (isPrayer) "الأذان شغال. دوس إيقاف عشان توقفه."
+            else "المنبه شغال. دوس إيقاف عشان توقفه."
 
         findViewById<TextView>(R.id.alarm_stop).setOnClickListener {
             AlarmService.stopRinging(this)

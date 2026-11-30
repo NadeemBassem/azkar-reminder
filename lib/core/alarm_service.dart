@@ -8,6 +8,20 @@ import 'package:flutter/services.dart';
 /// AlarmManager alarm-clock alarm, rings the adhan on the alarm audio stream
 /// from a foreground service, and shows a full-screen alarm screen with an
 /// إيقاف button over the lock screen.
+/// Which sound an alarm rings with: the adhan for prayer, a short chime for
+/// every other reminder.
+const alarmSoundAdhan = 'adhan';
+const alarmSoundChime = 'chime';
+
+/// What the alarm screen calls itself.
+const alarmKindPrayer = 'prayer';
+const alarmKindReminder = 'reminder';
+
+/// How an alarm repeats by itself, without the app running.
+const alarmRepeatNone = 'none';
+const alarmRepeatDaily = 'daily';
+const alarmRepeatWeekly = 'weekly';
+
 class AlarmService {
   static const MethodChannel _ch = MethodChannel('halty/alarm');
 
@@ -20,6 +34,9 @@ class AlarmService {
     required DateTime when,
     required String title,
     required String body,
+    String sound = alarmSoundAdhan,
+    String kind = alarmKindPrayer,
+    String repeat = alarmRepeatNone,
   }) async {
     try {
       final ok = await _ch.invokeMethod<bool>('schedule', {
@@ -27,6 +44,9 @@ class AlarmService {
         'at': when.millisecondsSinceEpoch,
         'title': title,
         'body': body,
+        'sound': sound,
+        'kind': kind,
+        'repeat': repeat,
       });
       return ok ?? false;
     } catch (_) {
@@ -47,9 +67,15 @@ class AlarmService {
   }
 
   /// Rings the adhan right now, exactly like a prayer alarm.
-  static Future<void> ringNow({String title = 'حان الآن موعد الصلاة', String body = 'دي تجربة صوت الأذان'}) async {
+  static Future<void> ringNow({
+    String title = 'حان الآن موعد الصلاة',
+    String body = 'دي تجربة صوت الأذان',
+    String sound = alarmSoundAdhan,
+    String kind = alarmKindPrayer,
+  }) async {
     try {
-      await _ch.invokeMethod('ringNow', {'title': title, 'body': body});
+      await _ch.invokeMethod('ringNow',
+          {'title': title, 'body': body, 'sound': sound, 'kind': kind});
     } catch (_) {}
   }
 

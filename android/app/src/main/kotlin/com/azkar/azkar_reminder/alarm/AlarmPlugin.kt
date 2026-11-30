@@ -24,7 +24,10 @@ class AlarmPlugin(private val ctx: Context) : MethodChannel.MethodCallHandler {
                 val at = (call.argument<Number>("at") ?: 0L).toLong()
                 val title = call.argument<String>("title") ?: ""
                 val body = call.argument<String>("body") ?: ""
-                AlarmScheduler.schedule(ctx, id, at, title, body)
+                val sound = call.argument<String>("sound") ?: AlarmScheduler.SOUND_ADHAN
+                val kind = call.argument<String>("kind") ?: AlarmScheduler.KIND_PRAYER
+                val repeat = call.argument<String>("repeat") ?: AlarmScheduler.REPEAT_NONE
+                AlarmScheduler.schedule(ctx, id, at, title, body, sound, kind, repeat)
                 result.success(true)
             }
             "cancel" -> {
@@ -40,7 +43,9 @@ class AlarmPlugin(private val ctx: Context) : MethodChannel.MethodCallHandler {
                 AlarmService.ringNow(
                     ctx,
                     call.argument<String>("title") ?: "حان الآن موعد الصلاة",
-                    call.argument<String>("body") ?: "دي تجربة صوت الأذان"
+                    call.argument<String>("body") ?: "دي تجربة صوت الأذان",
+                    call.argument<String>("sound") ?: AlarmScheduler.SOUND_ADHAN,
+                    call.argument<String>("kind") ?: AlarmScheduler.KIND_PRAYER
                 )
                 result.success(true)
             }

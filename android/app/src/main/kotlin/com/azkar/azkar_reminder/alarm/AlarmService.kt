@@ -38,6 +38,8 @@ class AlarmService : Service() {
         const val EXTRA_ID = "id"
         const val EXTRA_TITLE = "title"
         const val EXTRA_BODY = "body"
+        const val EXTRA_SOUND = "sound"
+        const val EXTRA_KIND = "kind"
         const val EXTRA_SNOOZE_MIN = "snooze_min"
         const val CHANNEL_ID = "alarm_ringing_v1"
         const val NOTIF_ID = 4242
@@ -47,12 +49,20 @@ class AlarmService : Service() {
         @Volatile
         var ringing = false
 
-        fun ringNow(ctx: Context, title: String, body: String) {
+        fun ringNow(
+            ctx: Context,
+            title: String,
+            body: String,
+            sound: String = AlarmScheduler.SOUND_ADHAN,
+            kind: String = AlarmScheduler.KIND_PRAYER
+        ) {
             val i = Intent(ctx, AlarmService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_ID, -1)
                 putExtra(EXTRA_TITLE, title)
                 putExtra(EXTRA_BODY, body)
+                putExtra(EXTRA_SOUND, sound)
+                putExtra(EXTRA_KIND, kind)
             }
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -90,6 +100,8 @@ class AlarmService : Service() {
     private var title = "حان الآن موعد الصلاة"
     private var body = ""
     private var alarmId = 0
+    private var sound = AlarmScheduler.SOUND_ADHAN
+    private var kind = AlarmScheduler.KIND_PRAYER
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -117,6 +129,8 @@ class AlarmService : Service() {
             alarmId = intent.getIntExtra(EXTRA_ID, 0)
             intent.getStringExtra(EXTRA_TITLE)?.let { if (it.isNotEmpty()) title = it }
             intent.getStringExtra(EXTRA_BODY)?.let { body = it }
+            intent.getStringExtra(EXTRA_SOUND)?.let { if (it.isNotEmpty()) sound = it }
+            intent.getStringExtra(EXTRA_KIND)?.let { if (it.isNotEmpty()) kind = it }
         }
 
         ringing = true
@@ -198,6 +212,8 @@ class AlarmService : Service() {
         putExtra(EXTRA_ID, alarmId)
         putExtra(EXTRA_TITLE, title)
         putExtra(EXTRA_BODY, body)
+        putExtra(EXTRA_SOUND, sound)
+        putExtra(EXTRA_KIND, kind)
     }
 
     private fun buildNotification(): Notification {
@@ -216,6 +232,8 @@ class AlarmService : Service() {
                 putExtra(EXTRA_ID, alarmId)
                 putExtra(EXTRA_TITLE, title)
                 putExtra(EXTRA_BODY, body)
+                putExtra(EXTRA_SOUND, sound)
+                putExtra(EXTRA_KIND, kind)
                 putExtra(EXTRA_SNOOZE_MIN, 5)
             },
             piFlags()
@@ -290,7 +308,8 @@ class AlarmService : Service() {
 
             val mp = MediaPlayer()
             mp.setAudioAttributes(attrs)
-            val afd = resources.openRawResourceFd(R.raw.adhan)
+            val rawId = if (sound == AlarmScheduler.SOUND_CHIME) R.raw.chime else R.raw.adhan
+            val afd = resources.openRawResourceFd(rawId)
             try {
                 mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
             } finally {
