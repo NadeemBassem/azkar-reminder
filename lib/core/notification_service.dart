@@ -4,6 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+import 'alarm_service.dart';
 import 'azkar_repo.dart';
 import 'hijri_service.dart';
 import 'prayer_service.dart';
@@ -24,9 +25,6 @@ const prayerAdhanChannelName = 'مواقيت الصلاة (أذان)';
 /// What happened when the one-minute test was requested, so the UI can be
 /// honest instead of promising a notification that can never appear.
 enum TestResult { scheduledExact, scheduledInexact, notificationsBlocked, failed }
-
-final AndroidNotificationSound _adhanSound =
-    RawResourceAndroidNotificationSound('adhan'); // res/raw/adhan.mp3
 
 class Notifier {
   static final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
@@ -157,6 +155,7 @@ class Notifier {
   static Future<void> rescheduleAll(Settings s) async {
     if (!_ready) return;
     await _plugin.cancelAll();
+    await AlarmService.cancelAll();
     _id = 100;
     _count = 0;
     _mode = (await exactAllowed())
@@ -238,25 +237,35 @@ class Notifier {
     }
 
     // 4) Prayer times for the next days (they change a little every day).
+    //    A prayer is a real alarm: it rings on the alarm stream with a
+    //    full-screen إيقاف screen. Sunrise is not a prayer, so it stays a
+    //    plain notification.
     var lastDay = today;
     for (var i = 0; i < prayerDaysAhead; i++) {
       final day = addDays(today, i);
       final p = prayersFor(day, s.lat, s.lon);
-      for (final e in p.all) {
+      final all = p.all;
+      for (var k = 0; k < all.length; k++) {
+        final e = all[k];
         if (!s.prayerOn(e.key)) continue;
         final name = prayerNames[e.key]!;
-        // Sunrise is not a prayer, so it keeps the plain channel and sound.
-        final isSunrise = e.key == 'sunrise';
+        if (e.key != 'sunrise') {
+          final ok = await _scheduleAlarm(
+            100000 + i * 10 + k,
+            e.value,
+            'حان الآن موعد صلاة $name',
+            'الصلاة في ${s.cityName}، ${fmtDateTimeOfDay(e.value)}',
+          );
+          if (ok) lastDay = day;
+          continue;
+        }
         final ok = await _schedule(
           e.value,
-          isSunrise ? 'الشروق' : 'حان الآن موعد صلاة $name',
-          isSunrise
-              ? 'وقت الشروق ${fmtDateTimeOfDay(e.value)}'
-              : 'الصلاة في ${s.cityName}، ${fmtDateTimeOfDay(e.value)}',
-          isSunrise ? 'prayer' : prayerAdhanChannelId,
-          isSunrise ? 'مواقيت الصلاة' : prayerAdhanChannelName,
+          'الشروق',
+          'وقت الشروق ${fmtDateTimeOfDay(e.value)}',
+          'prayer',
+          'مواقيت الصلاة',
           'home',
-          sound: isSunrise ? null : _adhanSound,
         );
         if (ok) lastDay = day;
       }
@@ -265,44 +274,35 @@ class Notifier {
     if (kDebugMode) debugPrint('Scheduled $_count alarms');
   }
 
-  /// A test notification in about one minute. Lock the screen and wait.
+  /// A real test alarm in about one minute: same ringing screen and adhan as a
+  /// prayer alarm, so what he tests is exactly what will happen at prayer time.
   static Future<TestResult> scheduleTest() async {
     if (!await notificationsAllowed()) {
       await requestNotifications();
       if (!await notificationsAllowed()) return TestResult.notificationsBlocked;
     }
-    final exact = await exactAllowed();
-    final saved = _count;
-    _count = 0;
-    final ok = await _schedule(
-      DateTime.now().add(const Duration(seconds: 60)),
-      'تنبيه تجريبي',
-      'لو وصلك التنبيه والشاشة مقفولة يبقى المنبه شغال تمام',
-      'test',
-      'تجربة',
-      'home',
-      fixedId: 9,
-      modeOverride: exact
-          ? AndroidScheduleMode.exactAllowWhileIdle
-          : AndroidScheduleMode.inexactAllowWhileIdle,
+    final ok = await AlarmService.schedule(
+      id: 9,
+      when: DateTime.now().add(const Duration(seconds: 60)),
+      title: 'تنبيه تجريبي',
+      body: 'لو المنبه رن بشاشة إيقاف يبقى شغال تمام',
     );
-    _count = saved;
-    if (!ok) return TestResult.failed;
-    return exact ? TestResult.scheduledExact : TestResult.scheduledInexact;
+    return ok ? TestResult.scheduledExact : TestResult.failed;
   }
 
-  /// Shows one notification right away on the prayer channel so the adhan
-  /// sound can be checked without waiting for a prayer time.
+  /// Rings the adhan right now, the same way a prayer alarm does.
   static Future<void> showAdhanNow() async {
-    await _plugin.show(
-      id: 7,
+    await AlarmService.ringNow(
       title: 'حان الآن موعد الصلاة',
       body: 'دي تجربة صوت الأذان',
-      notificationDetails: _details(
-          prayerAdhanChannelId, prayerAdhanChannelName, 'دي تجربة صوت الأذان',
-          sound: _adhanSound),
-      payload: 'home',
     );
+  }
+
+  /// One prayer alarm on the phone's alarm clock.
+  static Future<bool> _scheduleAlarm(
+      int id, DateTime when, String title, String body) async {
+    if (when.difference(DateTime.now()).inSeconds < -90) return false;
+    return AlarmService.schedule(id: id, when: when, title: title, body: body);
   }
 
   static Future<void> showNow() async {

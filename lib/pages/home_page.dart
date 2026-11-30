@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import '../core/alarm_service.dart';
 import '../core/hijri_service.dart';
 import '../core/notification_service.dart';
 import '../core/prayer_service.dart';
@@ -15,7 +16,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Timer? _t;
-  bool _notifOk = true, _exactOk = true;
+  bool _notifOk = true, _exactOk = true, _fsiOk = true;
 
   @override
   void initState() {
@@ -35,10 +36,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _checkPerms() async {
     final n = await Notifier.notificationsAllowed();
     final e = await Notifier.exactAllowed();
+    final f = await AlarmService.canUseFullScreenIntent();
     if (!mounted) return;
     setState(() {
       _notifOk = n;
       _exactOk = e;
+      _fsiOk = f;
     });
   }
 
@@ -90,7 +93,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         const SizedBox(height: 12),
-        if (!_notifOk || !_exactOk) _permBanner(),
+        if (!_notifOk || !_exactOk || !_fsiOk) _permBanner(),
         // Date card
         Card(
           color: kGreen,
@@ -195,7 +198,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             Text(
               !_notifOk
                   ? 'اسمح للتطبيق بإظهار الإشعارات عشان توصلك الأذكار والمواقيت.'
-                  : 'اسمح بالمنبهات الدقيقة عشان التنبيه يوصل في ميعاده بالظبط.',
+                  : !_fsiOk
+                      ? 'اسمح بشاشة المنبه الكاملة عشان المنبه يفتح شاشة إيقاف لوحده وقت الصلاة.'
+                      : 'اسمح بالمنبهات الدقيقة عشان التنبيه يوصل في ميعاده بالظبط.',
               style: const TextStyle(fontSize: 16),
             ),
             const SizedBox(height: 10),
@@ -203,6 +208,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               onPressed: () async {
                 if (!_notifOk) {
                   await Notifier.requestNotifications();
+                } else if (!_fsiOk) {
+                  await AlarmService.openFullScreenIntentSettings();
                 } else {
                   await Notifier.requestExact();
                 }

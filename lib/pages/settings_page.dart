@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../core/alarm_service.dart';
 import '../core/cities.dart';
 import '../core/notification_service.dart';
 import '../core/util.dart';
@@ -13,9 +14,27 @@ class SettingsPage extends StatefulWidget {
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
-class _SettingsPageState extends State<SettingsPage> {
+class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver {
   bool _locating = false;
   String? _msg;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Coming back from a system settings page: refresh the permission icons.
+    if (state == AppLifecycleState.resumed && mounted) setState(() {});
+  }
 
   Future<void> _gps() async {
     setState(() {
@@ -153,6 +172,8 @@ class _SettingsPageState extends State<SettingsPage> {
               _permTile('العمل في الخلفية (إيقاف توفير البطارية للتطبيق)',
                   () async => await Permission.ignoreBatteryOptimizations.isGranted,
                   () async => await Permission.ignoreBatteryOptimizations.request()),
+              const Divider(height: 1),
+              _fullScreenTile(),
               Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(children: [
@@ -163,7 +184,9 @@ class _SettingsPageState extends State<SettingsPage> {
                       switch (result) {
                         case TestResult.scheduledExact:
                           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                              content: Text('هيجيلك تنبيه بعد دقيقة. اقفل الشاشة واستنى.')));
+                              duration: Duration(seconds: 6),
+                              content: Text(
+                                  'بعد دقيقة هيشتغل المنبه زي الصلاة بالظبط: صوت الأذان وشاشة فيها زرار إيقاف. اقفل الشاشة واستنى.')));
                         case TestResult.scheduledInexact:
                           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                               duration: Duration(seconds: 8),
@@ -182,8 +205,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                   'التنبيه مااتسجلش. جرّب "إظهار تنبيه الآن" وتأكد من الأذونات فوق.')));
                       }
                     },
-                    icon: const Icon(Icons.timer),
-                    label: const Text('تنبيه تجريبي بعد دقيقة'),
+                    icon: const Icon(Icons.alarm),
+                    label: const Text('منبه تجريبي بعد دقيقة'),
                   ),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
@@ -193,9 +216,15 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
-                    onPressed: Notifier.showAdhanNow,
+                    onPressed: () async {
+                      await Notifier.showAdhanNow();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                          duration: Duration(seconds: 6),
+                          content: Text('الأذان بيرن دلوقتي. دوس إيقاف في الشاشة اللي فتحت.')));
+                    },
                     icon: const Icon(Icons.volume_up),
-                    label: const Text('تجربة صوت الأذان'),
+                    label: const Text('تجربة الأذان دلوقتي'),
                   ),
                 ]),
               ),
@@ -208,13 +237,43 @@ class _SettingsPageState extends State<SettingsPage> {
               child: Text(
                 'نصوص الأذكار من كتاب حصن المسلم للشيخ سعيد بن علي بن وهف القحطاني.\n'
                 '${until == null ? '' : 'مواقيت الصلاة مجدولة حتى $until (افتح التطبيق مرة كل أسبوعين عشان تتجدد).\n'}'
-                'صوت الأذان: تسجيل أذان كامل (حوالي ٤ دقائق) مضاف باختيار صاحب التطبيق.\n'
-                'النسخة ١٫٢',
+                'صوت الأذان: تسجيل أذان كامل (حوالي ٣ دقايق و٤٠ ثانية) مضاف باختيار صاحب التطبيق.\n'
+                'مواقيت الصلاة بتشتغل كمنبه حقيقي: الأذان بيرن على قناة المنبه (بيشتغل حتى لو الموبايل صامت) وشاشة فيها زرار إيقاف وغفوة، والرنين بيقف لوحده بعد ١٠ دقايق.\n'
+                'النسخة ١٫٣',
                 style: TextStyle(fontSize: 14, height: 1.7, color: Colors.grey.shade800),
               ),
             ),
           ),
         ]);
+      },
+    );
+  }
+
+  Widget _fullScreenTile() {
+    return FutureBuilder<bool>(
+      future: AlarmService.canUseFullScreenIntent(),
+      builder: (context, snap) {
+        final ok = snap.data ?? true;
+        return ListTile(
+          title: const Text('شاشة المنبه تفتح فوق شاشة القفل',
+              style: TextStyle(fontSize: 16)),
+          subtitle: Text(
+            ok
+                ? 'مسموح. المنبه هيصحى على شاشة فيها زرار إيقاف.'
+                : 'أندرويد ١٤+ بيطلب الإذن ده منك بنفسك. من غيره الأذان هيرن وبرضه هيجيلك إشعار بزرار إيقاف، بس الشاشة مش هتفتح لوحدها.',
+            style: const TextStyle(fontSize: 13, height: 1.5),
+          ),
+          leading: Icon(ok ? Icons.check_circle : Icons.warning_amber_rounded,
+              color: ok ? Colors.green.shade700 : Colors.orange.shade800, size: 30),
+          trailing: ok
+              ? null
+              : FilledButton(
+                  style: FilledButton.styleFrom(minimumSize: const Size(70, 44)),
+                  onPressed: () async {
+                    await AlarmService.openFullScreenIntentSettings();
+                  },
+                  child: const Text('السماح')),
+        );
       },
     );
   }
