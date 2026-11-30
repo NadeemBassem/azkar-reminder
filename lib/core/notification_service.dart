@@ -6,6 +6,7 @@ import 'alarm_service.dart';
 import 'hijri_service.dart';
 import 'prayer_service.dart';
 import 'settings.dart';
+import 'tone_service.dart';
 import 'util.dart';
 
 /// Everything that reminds the user goes through the phone's alarm clock now:
@@ -80,7 +81,7 @@ class Notifier {
     DateTime when,
     String title,
     String body, {
-    String sound = alarmSoundChime,
+    String sound = 'reminder',
     String repeat = alarmRepeatNone,
   }) async {
     if (when.difference(DateTime.now()).inSeconds < -90) return false;
@@ -90,7 +91,9 @@ class Notifier {
       title: title,
       body: body,
       sound: sound,
-      kind: sound == alarmSoundAdhan ? alarmKindPrayer : alarmKindReminder,
+      kind: (sound == alarmSoundAdhan || prayerSlots.contains(sound))
+          ? alarmKindPrayer
+          : alarmKindReminder,
       repeat: repeat,
     );
   }
@@ -105,11 +108,11 @@ class Notifier {
     // 1) Morning and evening azkar: a daily alarm with the chime.
     if (s.morningOn) {
       await _alarm(10, _nextAt(s.morningMin), 'أذكار الصباح', 'حان وقت أذكار الصباح',
-          repeat: alarmRepeatDaily);
+          sound: 'morning', repeat: alarmRepeatDaily);
     }
     if (s.eveningOn) {
       await _alarm(11, _nextAt(s.eveningMin), 'أذكار المساء', 'حان وقت أذكار المساء',
-          repeat: alarmRepeatDaily);
+          sound: 'evening', repeat: alarmRepeatDaily);
     }
 
     // 2) The user's own reminders, also alarm-clock alarms with the chime.
@@ -165,7 +168,8 @@ class Notifier {
             : before == 1
                 ? 'غدا'
                 : 'بعد ${ar(before)} أيام';
-        final ok = await _alarm(_nativeId++, when, 'مناسبة قادمة', '$when2: ${h.title}');
+        final ok = await _alarm(_nativeId++, when, 'مناسبة قادمة', '$when2: ${h.title}',
+            sound: 'occasion');
         if (ok && ++n >= 40) break;
       }
     }
@@ -185,14 +189,15 @@ class Notifier {
         final bool ok;
         if (e.key == 'sunrise') {
           ok = await _alarm(_nativeId++, e.value, 'الشروق',
-              'وقت الشروق ${fmtDateTimeOfDay(e.value)}');
+              'وقت الشروق ${fmtDateTimeOfDay(e.value)}',
+              sound: 'sunrise');
         } else {
           ok = await _alarm(
             100000 + i * 10 + k,
             e.value,
             'حان الآن موعد صلاة $name',
             'الصلاة في ${s.cityName}، ${fmtDateTimeOfDay(e.value)}',
-            sound: alarmSoundAdhan,
+            sound: e.key,
           );
         }
         if (ok) lastDay = day;
@@ -212,7 +217,7 @@ class Notifier {
       when: DateTime.now().add(const Duration(seconds: 60)),
       title: 'منبه تجريبي',
       body: 'لو المنبه رن بشاشة إيقاف يبقى شغال تمام',
-      sound: alarmSoundChime,
+      sound: 'reminder',
       kind: alarmKindReminder,
     );
     return ok ? TestResult.scheduledExact : TestResult.failed;
@@ -233,7 +238,7 @@ class Notifier {
     await AlarmService.ringNow(
       title: 'تذكير تجريبي',
       body: 'دي نغمة التذكيرات',
-      sound: alarmSoundChime,
+      sound: 'reminder',
       kind: alarmKindReminder,
     );
   }

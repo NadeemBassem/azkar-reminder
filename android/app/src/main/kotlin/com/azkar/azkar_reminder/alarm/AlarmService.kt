@@ -308,12 +308,27 @@ class AlarmService : Service() {
 
             val mp = MediaPlayer()
             mp.setAudioAttributes(attrs)
-            val rawId = if (sound == AlarmScheduler.SOUND_CHIME) R.raw.chime else R.raw.adhan
-            val afd = resources.openRawResourceFd(rawId)
-            try {
-                mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-            } finally {
-                afd.close()
+            // The user may have picked their own sound for this kind of alert.
+            val custom = ToneStore.fileFor(this, sound)
+            var usedCustom = false
+            if (custom != null) {
+                try {
+                    mp.setDataSource(custom.absolutePath)
+                    usedCustom = true
+                } catch (e: Exception) {
+                    mp.reset()
+                    mp.setAudioAttributes(attrs)
+                }
+            }
+            if (!usedCustom) {
+                val isPrayer = sound == AlarmScheduler.SOUND_ADHAN || sound in ToneStore.PRAYER_SLOTS
+                val rawId = if (isPrayer) R.raw.adhan else R.raw.chime
+                val afd = resources.openRawResourceFd(rawId)
+                try {
+                    mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                } finally {
+                    afd.close()
+                }
             }
             mp.isLooping = true
             mp.setOnErrorListener { _, _, _ -> true }

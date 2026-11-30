@@ -7,6 +7,7 @@ import '../core/notification_service.dart';
 import '../core/util.dart';
 import '../main.dart';
 import '../theme.dart';
+import 'tones_card.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -242,6 +243,8 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
               ),
             ]),
           ),
+          _head('نغمة كل تنبيه'),
+          const TonesCard(),
           _head('معلومات'),
           Card(
             child: Padding(
@@ -252,7 +255,7 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
                 'صوت الأذان: تسجيل أذان كامل (حوالي ٣ دقايق و٤٠ ثانية) مضاف باختيار صاحب التطبيق.\n'
                 'الصلاة بترن بالأذان، وباقي التذكيرات (أذكار الصباح والمساء، تذكيراتك، المناسبات، الشروق) بترن بنغمة تذكير قصيرة.\n'
                 'كلهم بيشتغلوا كمنبه حقيقي: شاشة فيها زرار إيقاف وغفوة، والصوت على قناة المنبه (بيشتغل حتى لو الموبايل صامت)، والرنين بيقف لوحده بعد ١٠ دقايق.\n'
-                'النسخة ١٫٥',
+                'النسخة ١٫٦',
                 style: TextStyle(fontSize: 14, height: 1.7, color: Colors.grey.shade800),
               ),
             ),
