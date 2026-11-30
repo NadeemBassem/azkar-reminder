@@ -5,4 +5,6 @@
     <color name="alarm_text">#F4EFE1</color>
     <color name="alarm_stop">#B3261E</color>
     <color name="alarm_snooze">#1F6F5C</color>
+    <color name="ic_launcher_background">#024642</color>
+    <color name="launch_bg">#FDF6EE</color>
 </resources>
