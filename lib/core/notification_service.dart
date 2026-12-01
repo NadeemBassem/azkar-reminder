@@ -10,7 +10,7 @@ import 'tone_service.dart';
 import 'util.dart';
 
 /// Everything that reminds the user goes through the phone's alarm clock now:
-/// a ringing screen with إيقاف and غفوة, sound on the alarm stream.
+/// a ringing screen with إيقاف and ذكرني مرة أخرى, sound on the alarm stream.
 ///
 /// A prayer rings with the adhan. Everything else (morning and evening azkar,
 /// the user's own reminders, Islamic occasions, sunrise) rings with a short

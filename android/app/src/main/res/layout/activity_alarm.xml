@@ -89,7 +89,7 @@
         android:clickable="true"
         android:focusable="true"
         android:gravity="center"
-        android:text="غفوة ٥ دقايق"
+        android:text="ذكرني مرة أخرى بعد ٥ دقايق"
         android:textColor="#FFFFFF"
         android:textSize="20sp" />
 </LinearLayout>

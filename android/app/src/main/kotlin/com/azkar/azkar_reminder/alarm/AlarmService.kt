@@ -118,7 +118,9 @@ class AlarmService : Service() {
                     SNOOZE_ID,
                     System.currentTimeMillis() + mins * 60_000L,
                     intent.getStringExtra(EXTRA_TITLE) ?: title,
-                    intent.getStringExtra(EXTRA_BODY) ?: body
+                    intent.getStringExtra(EXTRA_BODY) ?: body,
+                    intent.getStringExtra(EXTRA_SOUND) ?: sound,
+                    intent.getStringExtra(EXTRA_KIND) ?: kind
                 )
                 stopSelf()
                 return START_NOT_STICKY
@@ -264,7 +266,7 @@ class AlarmService : Service() {
             )
             .addAction(
                 Notification.Action.Builder(
-                    android.R.drawable.ic_popup_reminder, "غفوة ٥ دقايق", snoozePi
+                    android.R.drawable.ic_popup_reminder, "ذكرني مرة أخرى بعد ٥ دقايق", snoozePi
                 ).build()
             )
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {

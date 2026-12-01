@@ -17,7 +17,7 @@ import java.util.Locale
 
 /**
  * The alarm screen. It comes up over the lock screen, keeps the screen on, and
- * offers one big إيقاف button (plus غفوة). It cannot be dismissed with back.
+ * offers one big إيقاف button (plus ذكرني مرة أخرى). It cannot be dismissed with back.
  */
 class AlarmActivity : Activity() {
     private val stoppedReceiver = object : BroadcastReceiver() {
@@ -61,6 +61,8 @@ class AlarmActivity : Activity() {
         }
 
         val kind = intent.getStringExtra(AlarmService.EXTRA_KIND) ?: AlarmScheduler.KIND_PRAYER
+        val sound = intent.getStringExtra(AlarmService.EXTRA_SOUND)
+            ?: (if (kind == AlarmScheduler.KIND_PRAYER) AlarmScheduler.SOUND_ADHAN else AlarmScheduler.SOUND_CHIME)
         val isPrayer = kind == AlarmScheduler.KIND_PRAYER
         findViewById<TextView>(R.id.alarm_title).text = title
         findViewById<TextView>(R.id.alarm_body).text = body
@@ -81,7 +83,9 @@ class AlarmActivity : Activity() {
                 AlarmService.SNOOZE_ID,
                 System.currentTimeMillis() + 5 * 60_000L,
                 title,
-                body
+                body,
+                sound,
+                kind
             )
             AlarmService.stopRinging(this)
             finish()
