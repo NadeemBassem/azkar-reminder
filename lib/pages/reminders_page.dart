@@ -29,7 +29,7 @@ class RemindersPage extends StatelessWidget {
           const SizedBox(height: 12),
           const Center(
               child: Text('التذكيرات',
-                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: kGreen))),
+                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: kForeground))),
           const SizedBox(height: 6),
           _head('أذكار الصباح والمساء'),
           Card(
@@ -84,7 +84,7 @@ class RemindersPage extends StatelessWidget {
                 ListTile(
                   title: const Text('وقت التنبيه', style: TextStyle(fontSize: 18)),
                   trailing: Text(fmtTime(settings.occasionMin),
-                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: kGreen)),
+                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: kForeground)),
                   onTap: () async {
                     final m = await pickTime(context, settings.occasionMin);
                     if (m != null) settings.occasionMin = m;
@@ -133,7 +133,7 @@ class RemindersPage extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Text(fmtTime(min),
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: kGreen)),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: kForeground)),
         ),
       ),
       trailing: Switch(value: on, onChanged: setOn),
@@ -309,7 +309,7 @@ class _ReminderEditPageState extends State<ReminderEditPage> {
           child: ListTile(
             title: const Text('الوقت', style: TextStyle(fontSize: 18)),
             trailing: Text(fmtTime(_minutes),
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: kGreen)),
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: kForeground)),
             onTap: () async {
               final m = await pickTime(context, _minutes);
               if (m != null) setState(() => _minutes = m);

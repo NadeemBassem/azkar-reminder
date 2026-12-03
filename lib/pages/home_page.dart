@@ -96,12 +96,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         if (!_notifOk || !_exactOk || !_fsiOk) _permBanner(),
         // Date card
         Card(
-          color: kGreen,
+          color: kPrimary,
           child: Padding(
             padding: const EdgeInsets.all(22),
             child: Column(children: [
               Text(weekdayNames[today.weekday]!,
-                  style: const TextStyle(color: Colors.white70, fontSize: 18)),
+                  style: const TextStyle(color: Colors.white, fontSize: 18)),
               const SizedBox(height: 4),
               Text(h.text,
                   textAlign: TextAlign.center,
@@ -109,13 +109,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
               Text('${ar(today.day)}/${ar(today.month)}/${ar(today.year)} م',
-                  style: const TextStyle(color: Colors.white70, fontSize: 17)),
+                  style: const TextStyle(color: Colors.white, fontSize: 17)),
               if (settings.hijriOffset != 0)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     'التاريخ معدّل ${settings.hijriOffset > 0 ? '+' : '-'}${ar(settings.hijriOffset.abs())} يوم',
-                    style: const TextStyle(color: Color(0xFFE8C46E), fontSize: 15),
+                    style: const TextStyle(color: Color(0xFFFDE68A), fontSize: 15),
                   ),
                 ),
             ]),
@@ -129,7 +129,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               Text('الصلاة القادمة', style: TextStyle(color: kMutedText, fontSize: 16)),
               const SizedBox(height: 6),
               Text('${prayerNames[next.key]}  ${fmtDateTimeOfDay(next.value)}',
-                  style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: kGreen)),
+                  style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: kForeground)),
               const SizedBox(height: 4),
               Text(_until(next.value), style: const TextStyle(fontSize: 18)),
               const SizedBox(height: 4),
@@ -148,7 +148,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
                     color: e.key == next.key && e.value == next.value
-                        ? kGreen.withValues(alpha: 0.10)
+                        ? kPrimary.withValues(alpha: 0.10)
                         : null,
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -175,7 +175,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           Card(
             child: ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-              leading: const Icon(Icons.nightlight_round, color: kGold, size: 32),
+              leading: const Icon(Icons.nightlight_round, color: kAccent, size: 32),
               title: Text(o.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
               subtitle: Text(
                 '${hijriFor(o.date, settings.hijriOffset).text}  •  بعد ${ar(o.date.difference(today).inDays)} يوم',

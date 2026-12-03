@@ -20,10 +20,10 @@ class _AzkarPageState extends State<AzkarPage> {
       length: 2,
       child: Column(children: [
         const SizedBox(height: 12),
-        const Text('أذكاري', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: kGreen)),
+        const Text('أذكاري', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: kForeground)),
         const TabBar(
           tabs: [Tab(text: 'كل الأذكار'), Tab(text: 'المفضلة')],
-          labelStyle: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, fontFamily: 'Cairo'),
+          labelStyle: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, fontFamily: kFontSans),
         ),
         Expanded(
           child: ListenableBuilder(
@@ -69,17 +69,17 @@ class _AzkarPageState extends State<AzkarPage> {
     return Card(
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        title: Text(c.title, style: const TextStyle(fontFamily: 'Amiri', fontSize: 22, fontWeight: FontWeight.bold)),
+        title: Text(c.title, style: const TextStyle(fontFamily: kFontNaskh, fontSize: 22, fontWeight: FontWeight.bold)),
         subtitle: Text(
           store.hasProgress(c.index)
               ? 'وقفت عند ${ar(pos + 1)} من ${ar(c.items.length)}'
               : '${ar(c.items.length)} ${c.items.length > 2 && c.items.length < 11 ? 'أذكار' : 'ذكر'}',
-          style: TextStyle(fontSize: 15, color: store.hasProgress(c.index) ? kGoldText : kMutedText),
+          style: TextStyle(fontSize: 15, color: store.hasProgress(c.index) ? kAccent : kMutedText),
         ),
         trailing: IconButton(
           tooltip: fav ? 'شيل من المفضلة' : 'ضيف للمفضلة',
           iconSize: 30,
-          icon: Icon(fav ? Icons.star : Icons.star_border, color: fav ? kGold : kMutedText),
+          icon: Icon(fav ? Icons.star : Icons.star_border, color: fav ? kAccent : kMutedText),
           onPressed: () => store.toggleCat(c.index),
         ),
         onTap: () => Navigator.of(context).push(
@@ -113,11 +113,11 @@ class _AzkarPageState extends State<AzkarPage> {
             title: Text(repo.categories[t.$1].items[t.$2].text,
                 maxLines: 4,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontFamily: 'Amiri', fontSize: 21, height: 1.8)),
+                style: const TextStyle(fontFamily: kFontNaskh, fontSize: 21, height: 1.8)),
             subtitle: Text(repo.categories[t.$1].title, style: const TextStyle(fontSize: 15)),
             trailing: IconButton(
               tooltip: 'شيل من المفضلة',
-              icon: const Icon(Icons.star, color: kGold),
+              icon: const Icon(Icons.star, color: kAccent),
               onPressed: () => store.toggleItem(t.$1, t.$2),
             ),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(
@@ -179,7 +179,7 @@ class _AzkarDetailPageState extends State<AzkarDetailPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(c.title, style: const TextStyle(fontFamily: 'Amiri', fontSize: 20, fontWeight: FontWeight.bold)),
+        title: Text(c.title, style: const TextStyle(fontFamily: kFontNaskh, fontSize: 20, fontWeight: FontWeight.bold)),
         actions: [
           IconButton(
             tooltip: 'ابدأ من جديد',
@@ -212,14 +212,14 @@ class _AzkarDetailPageState extends State<AzkarDetailPage> {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
             child: Row(children: [
               Text('${ar(_page + 1)} من ${ar(c.items.length)}',
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: kGreen)),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: kForeground)),
               const SizedBox(width: 12),
               Expanded(
                 child: LinearProgressIndicator(
                   value: (_page + 1) / c.items.length,
                   minHeight: 8,
                   borderRadius: BorderRadius.circular(8),
-                  backgroundColor: kGreen.withValues(alpha: 0.12),
+                  backgroundColor: kPrimary.withValues(alpha: 0.12),
                 ),
               ),
             ]),
@@ -257,13 +257,13 @@ class _AzkarDetailPageState extends State<AzkarDetailPage> {
                 child: IconButton(
                   tooltip: fav ? 'شيل من المفضلة' : 'ضيف للمفضلة',
                   iconSize: 30,
-                  icon: Icon(fav ? Icons.star : Icons.star_border, color: fav ? kGold : kMutedText),
+                  icon: Icon(fav ? Icons.star : Icons.star_border, color: fav ? kAccent : kMutedText),
                   onPressed: () => store.toggleItem(c.index, i),
                 ),
               ),
               Text(d.text,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontFamily: 'Amiri', fontSize: 27, height: 2.0)),
+                  style: const TextStyle(fontFamily: kFontNaskh, fontSize: 27, height: 2.0)),
               if (d.reference.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Text(d.reference,
@@ -291,7 +291,7 @@ class _AzkarDetailPageState extends State<AzkarDetailPage> {
               height: 72,
               child: FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: done ? Colors.green.shade700 : kGreen,
+                  backgroundColor: done ? Colors.green.shade700 : kPrimary,
                 ),
                 onPressed: () => _tap(i),
                 child: AnimatedSwitcher(
