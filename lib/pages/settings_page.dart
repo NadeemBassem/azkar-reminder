@@ -71,7 +71,7 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
           const SizedBox(height: 12),
           const Center(
               child: Text('الإعدادات',
-                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: kForeground))),
+                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: kGreen))),
           _head('حجم الخط'),
           Card(
             child: Padding(
@@ -79,7 +79,7 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
               child: Column(children: [
                 const Text('سبحان الله وبحمده، سبحان الله العظيم',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontFamily: kFontNaskh, fontSize: 22, height: 1.8)),
+                    style: TextStyle(fontFamily: 'Amiri', fontSize: 22, height: 1.8)),
                 Row(children: [
                   const Text('أ', style: TextStyle(fontSize: 15)),
                   Expanded(
@@ -106,7 +106,7 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
                   hint: Text(settings.cityName),
                   isExpanded: true,
                   decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'المدينة'),
-                  style: const TextStyle(fontSize: 19, color: Colors.black, fontFamily: kFontSans),
+                  style: const TextStyle(fontSize: 19, color: Colors.black, fontFamily: 'Cairo'),
                   items: [for (final c in cities) DropdownMenuItem(value: c.name, child: Text(c.name))],
                   onChanged: (v) {
                     final c = cities.firstWhere((e) => e.name == v);
@@ -255,7 +255,7 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
                 'صوت الأذان: تسجيل أذان كامل (حوالي ٣ دقايق و٤٠ ثانية) مضاف باختيار صاحب التطبيق.\n'
                 'الصلاة بترن بالأذان، وباقي التذكيرات (أذكار الصباح والمساء، تذكيراتك، المناسبات، الشروق) بترن بنغمة تذكير قصيرة.\n'
                 'كلهم بيشتغلوا كمنبه حقيقي: شاشة فيها زرار إيقاف وذكرني مرة أخرى، والصوت على قناة المنبه (بيشتغل حتى لو الموبايل صامت)، والرنين بيقف لوحده بعد ١٠ دقايق.\n'
-                'النسخة ١٫٨',
+                'النسخة ١٫٨٫١',
                 style: TextStyle(fontSize: 15, height: 1.7, color: Colors.grey.shade900),
               ),
             ),

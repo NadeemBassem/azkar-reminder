@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="alarm_bg">#4C1D95</color>
-    <color name="alarm_gold">#FDE68A</color>
-    <color name="alarm_text">#FAF5FF</color>
+    <color name="alarm_bg">#0B3D2E</color>
+    <color name="alarm_gold">#E8C36A</color>
+    <color name="alarm_text">#F4EFE1</color>
     <color name="alarm_stop">#B3261E</color>
-    <color name="alarm_snooze">#7C3AED</color>
+    <color name="alarm_snooze">#1F6F5C</color>
     <color name="ic_launcher_background">#024642</color>
     <color name="launch_bg">#FDF6EE</color>
 </resources>
