@@ -81,7 +81,7 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
                     textAlign: TextAlign.center,
                     style: TextStyle(fontFamily: 'Amiri', fontSize: 22, height: 1.8)),
                 Row(children: [
-                  const Text('أ', style: TextStyle(fontSize: 14)),
+                  const Text('أ', style: TextStyle(fontSize: 15)),
                   Expanded(
                     child: Slider(
                       min: 1.0,
@@ -124,7 +124,7 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
                 if (_msg != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_msg!)),
                 const SizedBox(height: 8),
                 Text('طريقة الحساب: الهيئة المصرية العامة للمساحة. بتتحسب على الموبايل من غير نت.',
-                    style: TextStyle(fontSize: 13, color: Colors.grey.shade700)),
+                    style: TextStyle(fontSize: 15, color: kMutedText)),
               ]),
             ),
           ),
@@ -158,7 +158,7 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
                 const SizedBox(height: 8),
                 Text(
                   'التاريخ الهجري محسوب بتقويم أم القرى وممكن يختلف يوم عن رؤية دار الإفتاء المصرية. لو اختلف عندك غيّره من هنا.',
-                  style: TextStyle(fontSize: 14, height: 1.5, color: Colors.grey.shade700),
+                  style: TextStyle(fontSize: 15, height: 1.5, color: kMutedText),
                 ),
               ]),
             ),
@@ -255,8 +255,8 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
                 'صوت الأذان: تسجيل أذان كامل (حوالي ٣ دقايق و٤٠ ثانية) مضاف باختيار صاحب التطبيق.\n'
                 'الصلاة بترن بالأذان، وباقي التذكيرات (أذكار الصباح والمساء، تذكيراتك، المناسبات، الشروق) بترن بنغمة تذكير قصيرة.\n'
                 'كلهم بيشتغلوا كمنبه حقيقي: شاشة فيها زرار إيقاف وذكرني مرة أخرى، والصوت على قناة المنبه (بيشتغل حتى لو الموبايل صامت)، والرنين بيقف لوحده بعد ١٠ دقايق.\n'
-                'النسخة ١٫٦٫١',
-                style: TextStyle(fontSize: 14, height: 1.7, color: Colors.grey.shade800),
+                'النسخة ١٫٧',
+                style: TextStyle(fontSize: 15, height: 1.7, color: Colors.grey.shade900),
               ),
             ),
           ),
@@ -277,7 +277,7 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
             ok
                 ? 'مسموح. المنبه هيصحى على شاشة فيها زرار إيقاف.'
                 : 'أندرويد ١٤+ بيطلب الإذن ده منك بنفسك. من غيره الأذان هيرن وبرضه هيجيلك إشعار بزرار إيقاف، بس الشاشة مش هتفتح لوحدها.',
-            style: const TextStyle(fontSize: 13, height: 1.5),
+            style: const TextStyle(fontSize: 15, height: 1.5),
           ),
           leading: Icon(ok ? Icons.check_circle : Icons.warning_amber_rounded,
               color: ok ? Colors.green.shade700 : Colors.orange.shade800, size: 30),
@@ -296,7 +296,7 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
 
   Widget _head(String t) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-        child: Text(t, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.grey.shade800)),
+        child: Text(t, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.grey.shade900)),
       );
 
   Widget _permTile(String title, Future<bool> Function() check, Future<void> Function() request) {

@@ -117,7 +117,7 @@ class RemindersPage extends StatelessWidget {
 
   Widget _head(String t) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-        child: Text(t, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.grey.shade800)),
+        child: Text(t, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.grey.shade900)),
       );
 
   Widget _timeRow(BuildContext context, String title, bool on, int min, void Function(bool) setOn,
@@ -161,7 +161,7 @@ class RemindersPage extends StatelessWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.only(right: 16, left: 8, top: 4, bottom: 4),
         title: Text(r.title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-        subtitle: Text('${fmtTime(r.minutes)}  •  ${_describe(r)}', style: const TextStyle(fontSize: 14)),
+        subtitle: Text('${fmtTime(r.minutes)}  •  ${_describe(r)}', style: const TextStyle(fontSize: 15)),
         trailing: Switch(
           value: r.enabled,
           onChanged: (v) {

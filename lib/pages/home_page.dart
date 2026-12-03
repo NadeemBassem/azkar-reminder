@@ -115,7 +115,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     'التاريخ معدّل ${settings.hijriOffset > 0 ? '+' : '-'}${ar(settings.hijriOffset.abs())} يوم',
-                    style: const TextStyle(color: Color(0xFFE8C46E), fontSize: 14),
+                    style: const TextStyle(color: Color(0xFFE8C46E), fontSize: 15),
                   ),
                 ),
             ]),
@@ -126,14 +126,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(children: [
-              Text('الصلاة القادمة', style: TextStyle(color: Colors.grey.shade700, fontSize: 16)),
+              Text('الصلاة القادمة', style: TextStyle(color: kMutedText, fontSize: 16)),
               const SizedBox(height: 6),
               Text('${prayerNames[next.key]}  ${fmtDateTimeOfDay(next.value)}',
                   style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: kGreen)),
               const SizedBox(height: 4),
               Text(_until(next.value), style: const TextStyle(fontSize: 18)),
               const SizedBox(height: 4),
-              Text(settings.cityName, style: TextStyle(color: Colors.grey.shade600, fontSize: 14)),
+              Text(settings.cityName, style: TextStyle(color: kMutedText, fontSize: 15)),
             ]),
           ),
         ),
@@ -157,7 +157,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         style: TextStyle(
                             fontSize: 20,
                             fontWeight: e.key == 'sunrise' ? FontWeight.normal : FontWeight.w600,
-                            color: e.key == 'sunrise' ? Colors.grey.shade700 : null)),
+                            color: e.key == 'sunrise' ? kMutedText : null)),
                     const Spacer(),
                     Text(fmtDateTimeOfDay(e.value), style: const TextStyle(fontSize: 20)),
                   ]),
@@ -169,7 +169,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
           child: Text('المناسبات القادمة',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.grey.shade800)),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.grey.shade900)),
         ),
         for (final o in occ)
           Card(
@@ -179,7 +179,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               title: Text(o.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
               subtitle: Text(
                 '${hijriFor(o.date, settings.hijriOffset).text}  •  بعد ${ar(o.date.difference(today).inDays)} يوم',
-                style: const TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 15),
               ),
             ),
           ),

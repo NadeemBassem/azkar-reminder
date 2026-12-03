@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../core/alarm_service.dart';
+import '../theme.dart';
 import '../core/tone_service.dart';
 
 /// One row per kind of alert, each with its own sound: the app's default, a
@@ -93,8 +94,8 @@ class _TonesCardState extends State<TonesCard> {
             title: Text(e.value, style: const TextStyle(fontSize: 17)),
             subtitle: Text(_names[e.key] ?? _defaultLabel(e.key),
                 style: TextStyle(
-                    fontSize: 14,
-                    color: _names.containsKey(e.key) ? Colors.green.shade800 : Colors.grey.shade700)),
+                    fontSize: 15,
+                    color: _names.containsKey(e.key) ? Colors.green.shade800 : kMutedText)),
             trailing: IconButton(
               tooltip: 'سماع',
               iconSize: 30,
@@ -116,7 +117,7 @@ class _TonesCardState extends State<TonesCard> {
           padding: const EdgeInsets.all(12),
           child: Text(
             'دوس على أي تنبيه عشان تختار له نغمة أو ملف صوتي من موبايلك. زرار التشغيل بيجرّب النغمة دلوقتي.',
-            style: TextStyle(fontSize: 13, height: 1.5, color: Colors.grey.shade700),
+            style: TextStyle(fontSize: 15, height: 1.5, color: kMutedText),
           ),
         ),
       ]),

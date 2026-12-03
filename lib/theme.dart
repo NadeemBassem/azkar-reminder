@@ -4,6 +4,17 @@ const kGreen = Color(0xFF115C54);
 const kGold = Color(0xFFB8893B);
 const kCream = Color(0xFFF7F3E8);
 
+/// The same gold, darkened just enough to read as text (4.8:1 on cream).
+/// kGold stays for icons and decoration.
+const kGoldText = Color(0xFF8A6414);
+
+/// Secondary text color: readable on both white and cream (5.6:1 or better).
+const kMutedText = Color(0xFF5F5F5F);
+
+/// Animation length that respects the phone's "remove animations" setting.
+Duration motion(BuildContext context, Duration d) =>
+    MediaQuery.of(context).disableAnimations ? Duration.zero : d;
+
 ThemeData buildTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: kGreen,
@@ -37,7 +48,7 @@ ThemeData buildTheme() {
       indicatorColor: kGreen.withValues(alpha: 0.15),
       height: 78,
       labelTextStyle: WidgetStateProperty.all(
-        const TextStyle(fontFamily: 'Cairo', fontSize: 13, fontWeight: FontWeight.w600),
+        const TextStyle(fontFamily: 'Cairo', fontSize: 14, fontWeight: FontWeight.w600),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -53,6 +64,9 @@ ThemeData buildTheme() {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: const TextStyle(fontFamily: 'Cairo', fontSize: 16, fontWeight: FontWeight.w600),
       ),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(minimumSize: const Size(52, 52)),
     ),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
       TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),

@@ -96,7 +96,9 @@ class _AzkarAppState extends State<AzkarApp> with WidgetsBindingObserver {
           return Directionality(
             textDirection: TextDirection.rtl,
             child: MediaQuery(
-              data: mq.copyWith(textScaler: TextScaler.linear(settings.fontScale)),
+              data: mq.copyWith(
+                textScaler: TextScaler.linear(
+                    (settings.fontScale * mq.textScaler.scale(1.0)).clamp(0.9, 2.2).toDouble())),
               child: child!,
             ),
           );
@@ -119,7 +121,15 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     const pages = [HomePage(), AzkarPage(), RemindersPage(), SettingsPage()];
     return Scaffold(
-      body: SafeArea(child: IndexedStack(index: _i, children: pages)),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            // Keep lines readable on tablets and in landscape.
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: IndexedStack(index: _i, children: pages),
+          ),
+        ),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _i,
         onDestinationSelected: (v) => setState(() => _i = v),

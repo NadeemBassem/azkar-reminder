@@ -74,11 +74,12 @@ class _AzkarPageState extends State<AzkarPage> {
           store.hasProgress(c.index)
               ? 'وقفت عند ${ar(pos + 1)} من ${ar(c.items.length)}'
               : '${ar(c.items.length)} ${c.items.length > 2 && c.items.length < 11 ? 'أذكار' : 'ذكر'}',
-          style: TextStyle(fontSize: 14, color: store.hasProgress(c.index) ? kGold : Colors.grey.shade600),
+          style: TextStyle(fontSize: 15, color: store.hasProgress(c.index) ? kGoldText : kMutedText),
         ),
         trailing: IconButton(
+          tooltip: fav ? 'شيل من المفضلة' : 'ضيف للمفضلة',
           iconSize: 30,
-          icon: Icon(fav ? Icons.star : Icons.star_border, color: fav ? kGold : Colors.grey),
+          icon: Icon(fav ? Icons.star : Icons.star_border, color: fav ? kGold : kMutedText),
           onPressed: () => store.toggleCat(c.index),
         ),
         onTap: () => Navigator.of(context).push(
@@ -113,8 +114,9 @@ class _AzkarPageState extends State<AzkarPage> {
                 maxLines: 4,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontFamily: 'Amiri', fontSize: 21, height: 1.8)),
-            subtitle: Text(repo.categories[t.$1].title, style: const TextStyle(fontSize: 13)),
+            subtitle: Text(repo.categories[t.$1].title, style: const TextStyle(fontSize: 15)),
             trailing: IconButton(
+              tooltip: 'شيل من المفضلة',
               icon: const Icon(Icons.star, color: kGold),
               onPressed: () => store.toggleItem(t.$1, t.$2),
             ),
@@ -164,7 +166,7 @@ class _AzkarDetailPageState extends State<AzkarDetailPage> {
       if (i < c.items.length - 1) {
         Future.delayed(const Duration(milliseconds: 450), () {
           if (mounted && _page == i) {
-            _pc.nextPage(duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
+            _pc.nextPage(duration: motion(context, const Duration(milliseconds: 350)), curve: Curves.easeOut);
           }
         });
       }
@@ -253,8 +255,9 @@ class _AzkarDetailPageState extends State<AzkarDetailPage> {
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: IconButton(
+                  tooltip: fav ? 'شيل من المفضلة' : 'ضيف للمفضلة',
                   iconSize: 30,
-                  icon: Icon(fav ? Icons.star : Icons.star_border, color: fav ? kGold : Colors.grey),
+                  icon: Icon(fav ? Icons.star : Icons.star_border, color: fav ? kGold : kMutedText),
                   onPressed: () => store.toggleItem(c.index, i),
                 ),
               ),
@@ -265,7 +268,7 @@ class _AzkarDetailPageState extends State<AzkarDetailPage> {
                 const SizedBox(height: 16),
                 Text(d.reference,
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, color: Colors.grey.shade600, height: 1.5)),
+                    style: TextStyle(fontSize: 15, color: kMutedText, height: 1.5)),
               ],
             ]),
           ),
@@ -275,9 +278,10 @@ class _AzkarDetailPageState extends State<AzkarDetailPage> {
         padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
         child: Row(children: [
           IconButton.outlined(
+            tooltip: 'الذكر اللي قبله',
             iconSize: 28,
             onPressed: i > 0
-                ? () => _pc.previousPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut)
+                ? () => _pc.previousPage(duration: motion(context, const Duration(milliseconds: 300)), curve: Curves.easeOut)
                 : null,
             icon: const Icon(Icons.chevron_right),
           ),
@@ -291,7 +295,7 @@ class _AzkarDetailPageState extends State<AzkarDetailPage> {
                 ),
                 onPressed: () => _tap(i),
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
+                  duration: motion(context, const Duration(milliseconds: 200)),
                   child: Text(
                     done
                         ? 'تم ✓'
@@ -307,9 +311,10 @@ class _AzkarDetailPageState extends State<AzkarDetailPage> {
           ),
           const SizedBox(width: 10),
           IconButton.outlined(
+            tooltip: 'الذكر اللي بعده',
             iconSize: 28,
             onPressed: i < c.items.length - 1
-                ? () => _pc.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut)
+                ? () => _pc.nextPage(duration: motion(context, const Duration(milliseconds: 300)), curve: Curves.easeOut)
                 : null,
             icon: const Icon(Icons.chevron_left),
           ),
